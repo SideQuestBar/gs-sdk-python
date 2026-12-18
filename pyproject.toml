@@ -1,0 +1,37 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sqb-gs-sdk"
+dynamic = ["version"]
+description = "SideQuest game SDK for Python: leaderboards, achievements, screenshots and the signed-in player on SideQuest game stations."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+authors = [{ name = "SideQuest", email = "raf@side-quest.bar" }]
+keywords = ["sidequest", "game", "sdk", "leaderboard", "achievements", "pygame"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Topic :: Games/Entertainment",
+  "Typing :: Typed",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/SideQuestBar/gs-sdk-python"
+Issues = "https://github.com/SideQuestBar/gs-sdk-python/issues"
+Changelog = "https://github.com/SideQuestBar/gs-sdk-python/blob/master/CHANGELOG.md"
+
+[tool.hatch.version]
+path = "src/sidequest/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sidequest"]
+
+[tool.ruff]
+line-length = 110
