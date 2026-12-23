@@ -16,7 +16,8 @@ class SideQuestError(Exception):
 
     ``code`` is the API's ``data.code`` (``score_refused``, ``no_player``,
     ``not_found``, …) or one of the SDK's own: ``unavailable`` (no token: not
-    on a station), ``network``, ``timeout``, ``no_leaderboard``.
+    on a station), ``network``, ``timeout``, ``bad_response`` (an answer that
+    isn't the platform's), ``no_leaderboard``.
     ``status`` is the HTTP status, 0 when no answer came.
     """
 
@@ -43,8 +44,10 @@ class Result(Generic[T]):
             print(result.error.code)
     """
 
-    data: Optional[T] = None
-    error: Optional[SideQuestError] = None
+    # Each is None when it is the other's turn. Typed as if it never were, so
+    # that a type checker accepts ``if result: result.data.rank``.
+    data: T = None  # type: ignore[assignment]
+    error: SideQuestError = None  # type: ignore[assignment]
 
     @property
     def ok(self) -> bool:
@@ -57,7 +60,7 @@ class Result(Generic[T]):
         """The data, or the error raised: for those who prefer exceptions."""
         if self.error is not None:
             raise self.error
-        return self.data  # type: ignore[return-value]
+        return self.data
 
 
 @dataclass(frozen=True)

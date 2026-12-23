@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
@@ -53,6 +54,10 @@ class MockServer:
     def reset(self) -> None:
         self.requests: list[str] = []
         self.fail_next = 0
+        #: Seconds to wait before answering.
+        self.delay = 0.0
+        #: Answer with this status and these bytes instead: a proxy, a login page.
+        self.answer_with = None
         self.close_after_next = False
         self.best = None
         self.detail = None
@@ -100,6 +105,10 @@ class MockServer:
         query = {k: v[0] for k, v in parse_qs(url.query).items()}
         method = handler.command
         self.requests.append(f"{method} {path}" + (f"?{url.query}" if url.query else ""))
+        if self.delay:
+            time.sleep(self.delay)
+        if self.answer_with is not None:
+            return self.send(handler, *self.answer_with)
         if self.fail_next > 0:
             self.fail_next -= 1
             return self.send(handler, 503, b"Service unavailable")
@@ -124,7 +133,9 @@ class MockServer:
         if method == "GET" and path == f"/leaderboards/{BOARD}":
             period = query.get("period", "day")
             if period not in LEADERBOARD["periods"]:
-                return self.error(handler, 400, "period_not_enabled", "This leaderboard does not keep that period")
+                return self.error(
+                    handler, 400, "period_not_enabled", "This leaderboard does not keep that period"
+                )
             me = None
             if self.best is not None:
                 me = {
@@ -153,7 +164,9 @@ class MockServer:
             sent = json.loads(body)
             score = sent["score"]
             if score > LEADERBOARD["maxScore"]:
-                return self.error(handler, 400, "score_refused", "The score is above this leaderboard's maximum.")
+                return self.error(
+                    handler, 400, "score_refused", "The score is above this leaderboard's maximum."
+                )
             improved = self.best is None or score > self.best
             if improved and self.stored:
                 self.best = score
@@ -222,11 +235,14 @@ class MockServer:
                 )
             if self.stored:
                 self.unlocked.add(id)
+            if goal is not None and self.stored:
+                self.progress = goal
             return self.send(
                 handler,
                 200,
                 {
                     **self.achievement(id, goal),
+                    "progress": goal or 0,
                     "unlocked": True,
                     "newlyUnlocked": not was,
                     "unlockedAt": "2026-12-17T15:10:21.146Z",
@@ -236,5 +252,9 @@ class MockServer:
             if body[:1] not in (b"\x89", b"\xff", b"R"):
                 return self.error(handler, 400, "not_an_image", "Not a PNG, JPEG or WebP image")
             self.screenshots.append((handler.headers.get("Content-Type", ""), len(body)))
-            return self.send(handler, 200, {"stored": self.stored, "id": "shot-1" if self.stored else None, "format": "png"})
+            return self.send(
+                handler,
+                200,
+                {"stored": self.stored, "id": "shot-1" if self.stored else None, "format": "png"},
+            )
         return self.error(handler, 404, "not_found", "Not found")

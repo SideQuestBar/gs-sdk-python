@@ -9,7 +9,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
-import sidequest  # noqa: E402
+import sidequest
 
 sq = sidequest.SideQuest(on_error=lambda e: print(f"SideQuest: {e.code}: {e.message}"))
 print(f"On a station as {sq.player_name or 'a guest'}" if sq.available else "Not on a station")

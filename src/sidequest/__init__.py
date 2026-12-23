@@ -11,6 +11,7 @@ SideQuest game stations::
     sq.background.submit_score(12345)
 """
 
+from ._version import __version__
 from .client import Background, SideQuest, format_score
 from .models import (
     PERIODS,
@@ -28,8 +29,6 @@ from .models import (
     SideQuestError,
 )
 
-__version__ = "1.1.0"
-
 __all__ = [
     "PERIODS",
     "Achievement",
@@ -46,5 +45,6 @@ __all__ = [
     "ScreenshotResult",
     "SideQuest",
     "SideQuestError",
+    "__version__",
     "format_score",
 ]
