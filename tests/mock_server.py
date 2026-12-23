@@ -61,6 +61,7 @@ class MockServer:
         self.close_after_next = False
         self.best = None
         self.detail = None
+        self.metadata = None
         self.progress = 0
         self.unlocked: set[str] = set()
         self.screenshots: list[tuple[str, int]] = []
@@ -79,7 +80,10 @@ class MockServer:
             self.close_after_next = False
             handler.close_connection = True
         handler.end_headers()
-        handler.wfile.write(raw)
+        try:
+            handler.wfile.write(raw)
+        except ConnectionError:
+            handler.close_connection = True  # the client gave up waiting
 
     def error(self, handler, status: int, code: str, message: str) -> None:
         self.send(
@@ -145,7 +149,7 @@ class MockServer:
                     "score": self.best,
                     "achievedAt": "2026-12-17T15:10:07.195Z",
                     "detail": self.detail,
-                    "metadata": {"car": "red"},
+                    "metadata": self.metadata,
                     "me": True,
                 }
             return self.send(
@@ -171,6 +175,7 @@ class MockServer:
             if improved and self.stored:
                 self.best = score
                 self.detail = sent.get("detail")
+                self.metadata = sent.get("metadata")
             best = score if improved else self.best
             return self.send(
                 handler,
@@ -249,12 +254,13 @@ class MockServer:
                 },
             )
         if method == "POST" and path == "/screenshots":
-            if body[:1] not in (b"\x89", b"\xff", b"R"):
+            type = {b"\x89": "png", b"\xff": "jpg", b"R": "webp"}.get(body[:1])
+            if type is None:
                 return self.error(handler, 400, "not_an_image", "Not a PNG, JPEG or WebP image")
             self.screenshots.append((handler.headers.get("Content-Type", ""), len(body)))
             return self.send(
                 handler,
                 200,
-                {"stored": self.stored, "id": "shot-1" if self.stored else None, "format": "png"},
+                {"stored": self.stored, "id": "shot-1" if self.stored else None, "format": type},
             )
         return self.error(handler, 404, "not_found", "Not found")
