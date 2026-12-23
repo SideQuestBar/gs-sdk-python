@@ -176,7 +176,12 @@ class SideQuest:
         )
 
     def submit_score(
-        self, score: float, *, leaderboard: Optional[str] = None, metadata: Any = None
+        self,
+        score: float,
+        *,
+        leaderboard: Optional[str] = None,
+        detail: Optional[str] = None,
+        metadata: Any = None,
     ) -> Result[ScoreResult]:
         """Submits a score for the signed-in player.
 
@@ -184,6 +189,8 @@ class SideQuest:
         says where it improved. A time is sent in milliseconds.
 
         :param leaderboard: its id; the launch option's leaderboard by default.
+        :param detail: a short text about the run (the car, the character), shown
+            in parentheses next to the score. Cut to 64 characters.
         :param metadata: any JSON up to 1 KiB, kept with the player's best.
         """
         board = leaderboard or self.leaderboard_id
@@ -192,12 +199,14 @@ class SideQuest:
         if isinstance(score, bool) or not isinstance(score, (int, float)) or not math.isfinite(score):
             return self._local("score_refused", "The score must be a finite number.")
         body: Dict[str, Any] = {"score": score}
+        if detail is not None:
+            body["detail"] = detail
         if metadata is not None:
             body["metadata"] = metadata
         try:
             payload = json.dumps(body, allow_nan=False).encode()
         except (TypeError, ValueError):
-            return self._local("score_refused", "metadata must be JSON.")
+            return self._local("score_refused", "detail must be text and metadata must be JSON.")
         return self._call(
             "POST",
             f"/leaderboards/{quote(board, safe='')}/scores",
@@ -526,9 +535,16 @@ class Background:
         )
 
     def submit_score(
-        self, score: float, *, leaderboard: Optional[str] = None, metadata: Any = None
+        self,
+        score: float,
+        *,
+        leaderboard: Optional[str] = None,
+        detail: Optional[str] = None,
+        metadata: Any = None,
     ) -> "Future[Result[ScoreResult]]":
-        return self._submit(self._client.submit_score, score, leaderboard=leaderboard, metadata=metadata)
+        return self._submit(
+            self._client.submit_score, score, leaderboard=leaderboard, detail=detail, metadata=metadata
+        )
 
     def achievements(self) -> "Future[Result[List[Achievement]]]":
         return self._submit(self._client.achievements)

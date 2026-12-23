@@ -107,6 +107,8 @@ class LeaderboardEntry:
     score: float
     #: ISO 8601.
     achieved_at: str
+    #: The short text shown next to the score, if the game sent one.
+    detail: Optional[str]
     #: What the game sent with the score.
     metadata: Any
     #: Whether this is the signed-in player's entry.
@@ -120,6 +122,7 @@ class LeaderboardEntry:
             name=str(d.get("name", "")),
             score=d.get("score", 0),
             achieved_at=str(d.get("achievedAt", "")),
+            detail=d.get("detail"),
             metadata=d.get("metadata"),
             me=bool(d.get("me")),
         )

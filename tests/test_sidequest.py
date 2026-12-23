@@ -76,7 +76,7 @@ class SideQuestTest(unittest.TestCase):
 
     def test_scores_and_leaderboards(self):
         sq = self.client()
-        score = sq.submit_score(1200, metadata={"car": "red"}).unwrap()
+        score = sq.submit_score(1200, detail="Skyline", metadata={"car": "red"}).unwrap()
         self.assertTrue(score.stored)
         self.assertEqual(score.improved, ["day", "all"])
         self.assertEqual(score.rank, {"day": 1, "all": 1})
@@ -84,6 +84,7 @@ class SideQuestTest(unittest.TestCase):
         page = sq.leaderboard(period="all", limit=5).unwrap()
         self.assertEqual(page.me.score, 1200)
         self.assertEqual(page.me.metadata, {"car": "red"})
+        self.assertEqual(page.me.detail, "Skyline")
         self.assertTrue(page.entries[0].me)
         self.assertEqual(page.period_key, "all")
         self.assertEqual(page.leaderboard.max_score, 1_000_000)

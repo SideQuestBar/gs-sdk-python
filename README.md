@@ -119,9 +119,9 @@ sq = sidequest.SideQuest(on_error=lambda e: print(f"SideQuest: {e.code}: {e.mess
 
 Every call below also exists on `sq.background`.
 
-### `sq.submit_score(score, *, leaderboard=None, metadata=None)`
+### `sq.submit_score(score, *, leaderboard=None, detail=None, metadata=None)`
 
-Submits a score for the signed-in player. Only their best per ranking is kept, so send every score. `leaderboard` defaults to `sq.leaderboard_id`; `metadata` is any JSON up to 1 KiB that you want back with the score. A time is sent in **milliseconds**.
+Submits a score for the signed-in player. Only their best per ranking is kept, so send every score. `leaderboard` defaults to `sq.leaderboard_id`; `detail` is a short text about the run (the car, the character) that players see in parentheses next to the score, cut to 64 characters; `metadata` is any JSON up to 1 KiB that you want back with the score. A time is sent in **milliseconds**.
 
 Returns a `ScoreResult`: `stored`, `score`, `improved` (the rankings, of `day`, `month`, `year`, `all`, where this is the player's new best), and `best` and `rank`, their best and its place in each ranking.
 

@@ -55,6 +55,7 @@ class MockServer:
         self.fail_next = 0
         self.close_after_next = False
         self.best = None
+        self.detail = None
         self.progress = 0
         self.unlocked: set[str] = set()
         self.screenshots: list[tuple[str, int]] = []
@@ -132,6 +133,7 @@ class MockServer:
                     "name": "Reese",
                     "score": self.best,
                     "achievedAt": "2026-12-17T15:10:07.195Z",
+                    "detail": self.detail,
                     "metadata": {"car": "red"},
                     "me": True,
                 }
@@ -148,12 +150,14 @@ class MockServer:
                 },
             )
         if method == "POST" and path == f"/leaderboards/{BOARD}/scores":
-            score = json.loads(body)["score"]
+            sent = json.loads(body)
+            score = sent["score"]
             if score > LEADERBOARD["maxScore"]:
                 return self.error(handler, 400, "score_refused", "The score is above this leaderboard's maximum.")
             improved = self.best is None or score > self.best
             if improved and self.stored:
                 self.best = score
+                self.detail = sent.get("detail")
             best = score if improved else self.best
             return self.send(
                 handler,
